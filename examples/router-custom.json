@@ -1,0 +1,72 @@
+{
+  "schema": "tts-router-workflow/v1",
+  "source": {
+    "kind": "prompts",
+    "path": "router-prompts.jsonl",
+    "question_model_config": "question-model.json"
+  },
+  "actions": {
+    "sample4": {
+      "strategy": "parallel",
+      "budget": 4
+    },
+    "refine4": {
+      "strategy": "iterative_refinement",
+      "budget": 4
+    },
+    "hybrid4": {
+      "strategy": "parallel(iterative_refinement)",
+      "budget": 4
+    }
+  },
+  "deployment": {
+    "id": "my-throughput-policy",
+    "objective": {
+      "metric": "throughput_per_hour",
+      "direction": "max"
+    },
+    "budgets": {
+      "image_calls": 4
+    },
+    "constraints": {
+      "accuracy": {
+        "min": 0.8
+      },
+      "throughput_per_hour": {
+        "min": 30
+      },
+      "latency_sec": {
+        "max": 120
+      }
+    }
+  },
+  "judge": "gemma4",
+  "collection": {
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "runner_args": [
+      "--image-preset",
+      "qwen-2512",
+      "--component-config",
+      "component-config.json",
+      "--judges-config",
+      "judges.local.json",
+      "--size",
+      "512x512",
+      "--quiet"
+    ]
+  },
+  "split": {
+    "val_fraction": 0.2,
+    "test_fraction": 0.2,
+    "seed": 42
+  },
+  "training": {
+    "epochs": 3,
+    "batch_size": 4,
+    "learning_rate": 0.0001
+  }
+}

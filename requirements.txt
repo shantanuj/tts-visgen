@@ -1,0 +1,4 @@
+# Core runner, comparisons and judging (Python 3.11+). Optional extras live in
+# pyproject.toml: [gemini], [serving] (open-weight image servers), [router].
+requests>=2.31
+Pillow>=10

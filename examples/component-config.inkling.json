@@ -1,0 +1,7 @@
+{
+  "question": {"provider": "local_openai", "model": "inkling-2-mini", "base_url": "http://127.0.0.1:8010/v1", "options": {"max_output_tokens": 12288, "temperature": 1.0, "extra_body": {"top_p": 0.95, "chat_template_kwargs": {"reasoning_effort": "medium"}}}},
+  "planner": {"provider": "local_openai", "model": "inkling-2-mini", "base_url": "http://127.0.0.1:8010/v1", "options": {"max_output_tokens": 12288, "temperature": 1.0, "extra_body": {"top_p": 0.95, "chat_template_kwargs": {"reasoning_effort": "medium"}}}},
+  "tt_verifier": {"provider": "local_openai", "model": "inkling-2-mini", "base_url": "http://127.0.0.1:8010/v1", "format": "structured", "options": {"max_output_tokens": 12288, "temperature": 1.0, "extra_body": {"top_p": 0.95, "chat_template_kwargs": {"reasoning_effort": "medium"}}, "confidence_template_kwargs": {"reasoning_effort": "none"}}},
+  "feedback": {"provider": "local_openai", "model": "inkling-2-mini", "base_url": "http://127.0.0.1:8010/v1", "options": {"max_output_tokens": 12288, "temperature": 1.0, "extra_body": {"top_p": 0.95, "chat_template_kwargs": {"reasoning_effort": "medium"}}}},
+  "final_verifier": {"provider": "local_openai", "model": "inkling-2-mini", "base_url": "http://127.0.0.1:8010/v1", "format": "structured", "options": {"max_output_tokens": 12288, "temperature": 1.0, "extra_body": {"top_p": 0.95, "chat_template_kwargs": {"reasoning_effort": "medium"}}}}
+}

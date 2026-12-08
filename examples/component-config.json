@@ -1,0 +1,6 @@
+{
+  "question": {"provider": "local_openai", "model": "Qwen/Qwen3.6-35B-A3B", "base_url": "http://127.0.0.1:8010/v1", "options": {"max_output_tokens": 4096, "temperature": 0.0, "extra_body": {"chat_template_kwargs": {"enable_thinking": false}}}},
+  "planner": {"provider": "local_openai", "model": "Qwen/Qwen3.6-35B-A3B", "base_url": "http://127.0.0.1:8010/v1", "options": {"max_output_tokens": 4096, "temperature": 0.0, "extra_body": {"chat_template_kwargs": {"enable_thinking": false}}}},
+  "tt_verifier": {"provider": "local_openai", "model": "Qwen/Qwen3.6-35B-A3B", "base_url": "http://127.0.0.1:8010/v1", "format": "structured", "options": {"max_output_tokens": 8192, "temperature": 0.0, "extra_body": {"chat_template_kwargs": {"enable_thinking": false}}}},
+  "feedback": {"provider": "local_openai", "model": "Qwen/Qwen3.6-35B-A3B", "base_url": "http://127.0.0.1:8010/v1", "options": {"max_output_tokens": 4096, "temperature": 0.0, "extra_body": {"chat_template_kwargs": {"enable_thinking": false}}}}
+}

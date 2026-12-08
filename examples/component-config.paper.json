@@ -1,0 +1,6 @@
+{
+  "question": {"provider": "openai", "model": "gpt-4o-mini", "api_key_env": "OPENAI_API_KEY", "options": {"temperature": 0.0}},
+  "planner": {"provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "options": {"temperature": 0.0}},
+  "tt_verifier": {"provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "format": "structured", "options": {"temperature": 0.0}},
+  "feedback": {"provider": "openai", "model": "gpt-4o", "api_key_env": "OPENAI_API_KEY", "options": {"temperature": 0.0}}
+}

@@ -1,0 +1,147 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TTS · Strategy tradeoffs</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2430;--muted:#5d6878;--faint:#8a94a3;--line:#e3e7ec;--accent:#2b5fd9;--front:#0f8a5f;--front-bg:#ecf7f2;--no:#b3261e;--no-bg:#fbeceb;--tip:#1d2430;color-scheme:light;
+font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:15px;color:var(--ink);background:var(--bg)}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1a2029;--ink:#e6eaf0;--muted:#a3adbb;--faint:#7d8796;--line:#2c3440;--accent:#7aa2ff;--front:#43c48f;--front-bg:#16302a;--no:#ff8a80;--no-bg:#3a1d1c;--tip:#000;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:22px max(16px,calc((100vw - 1240px)/2)) 18px}
+header small{color:var(--accent);letter-spacing:.12em;font-weight:650;font-size:11px;text-transform:uppercase}
+h1{font-size:clamp(21px,2.4vw,28px);font-weight:650;letter-spacing:-.01em;margin:6px 0 6px;text-wrap:balance}
+header p{color:var(--muted);max-width:760px;line-height:1.5;margin:0 0 14px}
+.stats{display:flex;gap:8px;flex-wrap:wrap}.stat{display:flex;align-items:baseline;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px}
+.stat strong{font-size:14px}.stat span{color:var(--muted)}
+main{max-width:1272px;margin:auto;padding:20px 16px 28px}
+.panel{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 16px;align-items:end;margin-bottom:16px}
+.controls>div{min-width:0}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 6px}
+select,input[type=number]{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px}
+select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.hint{font-size:12px;color:var(--faint);line-height:1.55;margin:6px 0 0}
+.controls .hint{grid-column:1/-1;margin:0}
+h2{font-size:16px;font-weight:650;margin:0}
+.chart-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.badge{border-radius:999px;padding:4px 11px;background:var(--front-bg);color:var(--front);font-size:12px;font-weight:600}
+.legend{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;margin:12px 0 4px}
+.legend label{display:flex;align-items:center;gap:7px;margin:0;font-weight:500;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 11px 4px 8px;cursor:pointer;max-width:100%}
+.legend label:has(input:not(:checked)){opacity:.45}
+.legend input{flex:none;margin:0;accent-color:var(--ink)}
+.legend span{overflow-wrap:anywhere}.legend i{flex:none;width:10px;height:10px;border-radius:50%;display:inline-block}
+svg{width:100%;height:auto;display:block;font-family:inherit}
+.table-wrap{overflow:auto;margin-top:18px;border:1px solid var(--line);border-radius:10px;max-height:520px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+th{position:sticky;top:0;background:var(--card);text-align:right;color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;z-index:1}
+th:first-child,td:first-child{text-align:left}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right}
+tbody tr:hover{background:var(--bg)}tr.is-front td{background:var(--front-bg)}tr.is-front td:first-child{box-shadow:inset 3px 0 0 var(--front)}
+.strategy-name{min-width:180px;max-width:300px;white-space:normal;overflow-wrap:anywhere;font-weight:500}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:0}
+.frontier{color:var(--front);font-weight:700;text-align:center}
+.actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+button{padding:8px 13px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--card);cursor:pointer;font:inherit;font-size:13px}
+button:hover{border-color:var(--accent);color:var(--accent)}
+details{margin-top:16px;line-height:1.6;font-size:13px;color:var(--muted)}summary{cursor:pointer;color:var(--ink);font-weight:600}
+.empty{padding:60px 25px;text-align:center;color:var(--muted)}
+.tooltip{position:fixed;display:none;pointer-events:none;padding:9px 11px;background:var(--tip);color:#fff;border-radius:8px;z-index:4;font-size:12px;max-width:min(340px,calc(100vw - 24px));line-height:1.5;overflow-wrap:anywhere;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.foot{margin-top:14px;font-size:12px;color:var(--faint)}
+.examples{margin-top:20px}.ex-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.ex-controls{display:flex;gap:12px;flex-wrap:wrap}.ex-controls>div{min-width:0}.ex-controls select{max-width:min(520px,80vw)}
+.ex-prompt{font-size:15px;line-height:1.5;margin:14px 0 6px;font-weight:550}
+.ex-questions{margin:0 0 14px;padding-left:22px;color:var(--muted);font-size:13px;line-height:1.55}
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:14px}
+.ex-card{min-width:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);display:flex;flex-direction:column}
+.ex-card.best{border-color:var(--front);box-shadow:0 0 0 1px var(--front)}
+.ex-img{aspect-ratio:1;max-width:100%;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:12px}
+.ex-img img{width:100%;height:100%;object-fit:cover;display:block}
+.ex-meta{padding:9px 10px 11px;display:flex;flex-direction:column;gap:7px}
+.ex-name{font-size:13px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;display:flex;gap:7px;align-items:baseline}
+.ex-name .dot{flex:none;margin:0}
+.ex-score{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ex-checks{display:flex;gap:4px;flex-wrap:wrap}
+.ex-check{min-width:22px;height:20px;padding:0 5px;border-radius:5px;font-size:11px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.ex-check.yes{background:var(--front-bg);color:var(--front)}.ex-check.no{background:var(--no-bg);color:var(--no)}
+@media(max-width:640px){.panel{padding:14px}.controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+<header><small>Test-time scaling · strategy comparison</small><h1 id="title">Strategy tradeoffs</h1><p>Accuracy against cost for every strategy and budget in this run. Pick the judge and the cost that matters for your deployment; the Pareto frontier updates as you filter.</p><div class="stats" id="stats"></div></header>
+<main><section class="panel controls">
+<div><label for="judge">Final judge</label><select id="judge"></select></div>
+<div><label for="x">Cost axis</label><select id="x"><option value="latency_mean_sec">Mean latency · seconds</option><option value="latency_p95_sec">p95 latency · seconds</option><option value="throughput_per_hour">Serial throughput · outputs/hour</option><option value="estimated_tflops">Estimated deployment TFLOPs</option><option value="visual_calls">Image calls</option><option value="end_to_end_mean_sec">End-to-end latency · seconds</option></select></div>
+<div><label for="y">Accuracy metric</label><select id="y"><option value="accuracy">Mean question accuracy</option><option value="full_solve_rate">Full-solve rate</option></select></div>
+<div><label for="budget">Max image calls: <span id="budgetVal"></span></label><input id="budget" type="range" min="1" max="16" value="16" step="1"></div>
+<div><label for="timeCap">Max p95 latency (s)</label><input id="timeCap" type="number" min="0" placeholder="No limit"></div>
+<div><label for="flopsCap">Max TFLOPs</label><input id="flopsCap" type="number" min="0" placeholder="No limit"></div>
+<p class="hint">Limits keep only the measured points within them; a point with an unknown cost is dropped when that cost is limited.</p>
+</section>
+<section class="panel"><div class="chart-head"><h2>Accuracy &times; cost</h2><span class="badge" id="frontierCount"></span></div><div class="legend" id="legend"></div><p class="hint">Names read <strong>outer(inner)</strong>: the outer strategy wraps the inner one. Lines join each strategy&rsquo;s budgets; ringed points are on the Pareto frontier.</p><div id="chart"></div><div class="hint" id="caption"></div><div class="table-wrap"><table><thead><tr><th>Strategy</th><th>Budget</th><th>Accuracy</th><th>Full solve</th><th>Mean / p95 s</th><th>Outputs/h</th><th>Est. TFLOPs</th><th>Matched n</th><th>Frontier</th></tr></thead><tbody id="table"></tbody></table></div><div class="actions"><button id="csv">Export visible CSV</button><button id="svgExport">Export chart SVG</button></div></section>
+<section class="panel examples" id="examples" hidden><div class="ex-head"><div><h2>Example outputs</h2><p class="hint">The image each strategy selected for one prompt, with the final judge&rsquo;s answer to every question (green = yes); the highest-scoring images are outlined. Prompts where strategies differ most come first.</p></div><div class="ex-controls"><div><label for="exPrompt">Prompt</label><select id="exPrompt"></select></div><div><label for="exBudget">Budget</label><select id="exBudget"></select></div></div></div><p class="ex-prompt" id="exText"></p><ol class="ex-questions" id="exQuestions"></ol><div class="ex-grid" id="exGrid"></div></section>
+<details class="panel"><summary>Measurement definitions and coverage</summary><ul id="notes"></ul></details><p class="foot">Self-contained report · local data only · no network requests</p></main><div class="tooltip" id="tooltip"></div>
+<script id="report" type="application/json">__REPORT_DATA__</script><script>
+'use strict';
+const data=JSON.parse(document.querySelector('#report').textContent),$=id=>document.getElementById(id),palette=['#2f6fd0','#2a9d6f','#8f3dbf','#d08a2b','#d1495b','#3aa0b8','#7a5c3e','#6b7d16','#555f6d'];
+const strategies=[...new Set(data.points.map(p=>p.strategy))],judges=[...new Set(data.points.map(p=>p.judge))],active=new Set(strategies);
+const strategyName=strategy=>data.strategy_names?.[strategy]??strategy;
+const pointLabel=p=>p.sampler_depth_steps?`${p.sampler_depth_steps} steps`:`B${p.budget}`;
+const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
+$('title').textContent=data.label;
+for(const [number,label] of [[data.recorded_cells+' / '+data.planned_cells,'runs recorded'],[strategies.length,'strategies'],[judges.length,judges.length===1?'final judge':'final judges'],[data.failed_cells,'runs with errors']]){const e=el('div');e.className='stat';e.append(el('strong',number),el('span',label));$('stats').append(e)}
+for(const j of judges){const o=el('option',j);o.value=j;$('judge').append(o)}
+for(const [i,s] of strategies.entries()){const l=el('label');const c=el('input');c.type='checkbox';c.value=s;c.checked=true;c.onchange=()=>{c.checked?active.add(s):active.delete(s);draw();drawExamples()};const dot=el('i');dot.style.background=palette[i%palette.length];const text=el('span',strategyName(s));l.append(c,dot,text);$('legend').append(l)}
+for(const note of data.measurement_notes||[])$('notes').append(el('li',note));
+const maxB=Math.max(1,...data.points.map(p=>p.budget));$('budget').max=maxB;$('budget').value=maxB;
+let visible=[],frontier=[];
+const finite=x=>typeof x==='number'&&Number.isFinite(x),fmt=(x,n=2)=>finite(x)?x.toFixed(n):'—',pct=x=>finite(x)?(100*x).toFixed(1)+'%':'—';
+{const usable=[...$('x').options].find(o=>data.points.some(p=>finite(p[o.value])));if(usable)$('x').value=usable.value;for(const o of $('x').options)if(!data.points.some(p=>finite(p[o.value])))o.textContent+=o.value==='estimated_tflops'?' (no cost profile)':' (no data)'}
+function draw(){const x=$('x').value,y=$('y').value,b=+$('budget').value,t=$('timeCap').value,f=$('flopsCap').value;const maximize=x==='throughput_per_hour';$('budgetVal').textContent=b;
+visible=data.points.filter(p=>p.judge===$('judge').value&&active.has(p.strategy)&&p.budget<=b&&(!t||(finite(p.latency_p95_sec)&&p.latency_p95_sec<=+t))&&(!f||(finite(p.estimated_tflops)&&p.estimated_tflops<=+f)));
+const points=visible.filter(p=>finite(p[x])&&finite(p[y]));const cost=p=>maximize?-p[x]:p[x];frontier=points.filter(p=>!points.some(q=>q!==p&&cost(q)<=cost(p)&&q[y]>=p[y]&&(cost(q)<cost(p)||q[y]>p[y])));
+$('frontierCount').textContent=frontier.length+' Pareto points';$('chart').replaceChildren();$('table').replaceChildren();
+if(!points.length){const none=!data.points.some(p=>finite(p[x])),e=el('div',none&&x==='estimated_tflops'?'No FLOP estimates in this run: none of its image models has a cost profile. Pass --cost-profile with per-step costs for them (see docs/COMPARISON.md).':none?'This run recorded no values for this cost axis.':'No comparable points for these filters. Complete the matched prompt set or supply a compatible cost profile.');e.className='empty';$('chart').append(e)}else{
+const ns='http://www.w3.org/2000/svg',W=920,H=460,L=64,R=28,T=30,B=62;const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','Interactive accuracy and cost Pareto frontier');
+const css=getComputedStyle(document.documentElement),ink=css.getPropertyValue('--ink').trim(),muted=css.getPropertyValue('--muted').trim(),grid=css.getPropertyValue('--line').trim(),front=css.getPropertyValue('--front').trim(),card=css.getPropertyValue('--card').trim();
+const add=(tag,attrs,text,parent)=>{const e=document.createElementNS(ns,tag);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;(parent||svg).append(e);return e};
+const nice=(max,n)=>{const raw=max/n,mag=10**Math.floor(Math.log10(raw)),f=raw/mag,step=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*mag;return step};
+const xstep=nice(Math.max(...points.map(p=>p[x]),1e-9)*1.05,6),xmax=Math.ceil(Math.max(...points.map(p=>p[x]),1e-9)*1.05/xstep)*xstep;
+const ys=points.map(p=>p[y]),ylo=Math.max(0,Math.floor((Math.min(...ys)-.05)*10)/10),yhi=Math.min(1,Math.ceil((Math.max(...ys)+.05)*10)/10);
+const X=v=>L+v/xmax*(W-L-R),Y=v=>H-B-(v-ylo)/(yhi-ylo||1)*(H-T-B);
+const decimals=xstep<1?(xstep<.1?2:1):0,tickLabel=v=>v>=10000?Math.round(v).toLocaleString():v.toFixed(decimals);
+for(let v=ylo;v<=yhi+1e-9;v+=.1){add('line',{x1:L,y1:Y(v),x2:W-R,y2:Y(v),stroke:grid});add('text',{x:L-10,y:Y(v)+4,'text-anchor':'end',fill:muted,'font-size':12},Math.round(v*100)+'%')}
+for(let v=0;v<=xmax+1e-9;v+=xstep){add('line',{x1:X(v),y1:H-B,x2:X(v),y2:H-B+5,stroke:muted});add('text',{x:X(v),y:H-B+21,'text-anchor':'middle',fill:muted,'font-size':12},tickLabel(v))}
+add('line',{x1:L,y1:H-B,x2:W-R,y2:H-B,stroke:muted});
+add('text',{x:(L+W-R)/2,y:H-12,'text-anchor':'middle',fill:ink,'font-size':13,'font-weight':600},$('x').selectedOptions[0].textContent+(maximize?'  (higher is better)':'  (lower is better)'));
+add('text',{x:L,y:16,fill:ink,'font-size':13,'font-weight':600},$('y').selectedOptions[0].textContent);
+for(const s of strategies){const own=points.filter(p=>p.strategy===s).sort((a,b)=>a.budget-b.budget||a[x]-b[x]);if(own.length>1)add('polyline',{points:own.map(p=>`${X(p[x])},${Y(p[y])}`).join(' '),fill:'none',stroke:palette[strategies.indexOf(s)%palette.length],'stroke-width':1.6,opacity:.45})}
+const sorted=[...frontier].sort((a,b)=>a[x]-b[x]);add('polyline',{points:sorted.map(p=>`${X(p[x])},${Y(p[y])}`).join(' '),fill:'none',stroke:front,'stroke-width':2.4,'stroke-dasharray':'6 5'});
+const labels=[];
+for(const p of points){const is=frontier.includes(p),color=palette[strategies.indexOf(p.strategy)%palette.length];const c=add('circle',{cx:X(p[x]),cy:Y(p[y]),r:is?7:5,fill:color,opacity:is?1:.8,stroke:is?ink:card,'stroke-width':is?2.5:1.5,tabindex:0});const title=document.createElementNS(ns,'title');title.textContent=`${strategyName(p.strategy)} · ${pointLabel(p)} · ${p.budget} image calls: ${pct(p[y])}, ${fmt(p[x])}; ${p.matched_outputs} matched outputs`;c.append(title);
+c.onmousemove=e=>{const tip=$('tooltip');tip.textContent=title.textContent;tip.style.display='block';tip.style.left=Math.max(12,Math.min(e.clientX+15,window.innerWidth-tip.offsetWidth-12))+'px';tip.style.top=e.clientY+15+'px'};c.onmouseleave=()=>$('tooltip').style.display='none';
+labels.push([X(p[x]),Y(p[y]),color,pointLabel(p)])}
+const placed=[];for(const [px,py,color,t] of labels){const w=t.length*6.6+4,h=13;const spots=[[px+9,py-9,'start'],[px+9,py+19,'start'],[px-9,py-9,'end'],[px-9,py+19,'end'],[px+9,py-23,'start'],[px+9,py+33,'start']];const box=([lx,ly,a])=>[a==='end'?lx-w:lx,ly-h+2,w,h];const fits=b=>b[0]>=L&&b[0]+b[2]<=W-R+6&&b[1]>=T-12&&!placed.some(q=>b[0]<q[0]+q[2]&&q[0]<b[0]+b[2]&&b[1]<q[1]+q[3]&&q[1]<b[1]+b[3]);const spot=spots.find(s=>fits(box(s)))||spots[0];placed.push(box(spot));add('text',{x:spot[0],y:spot[1],'text-anchor':spot[2],fill:color,'font-size':11,'font-weight':600,'paint-order':'stroke',stroke:card,'stroke-width':3},t)}
+$('chart').append(svg)}
+for(const p of [...visible].sort((a,b)=>(b[y]??-1)-(a[y]??-1))){const tr=el('tr');for(const v of [strategyName(p.strategy),p.sampler_depth_steps?`${p.budget} · ${p.sampler_depth_steps} steps`:p.budget,pct(p.accuracy),pct(p.full_solve_rate),fmt(p.latency_mean_sec,1)+' / '+fmt(p.latency_p95_sec,1),fmt(p.throughput_per_hour,1),finite(p.estimated_tflops)?Math.round(p.estimated_tflops).toLocaleString():'—',p.matched_outputs,frontier.includes(p)?'●':''])tr.append(el('td',v));tr.firstChild.className='strategy-name';tr.firstChild.dataset.strategy=p.strategy;const d=el('span');d.className='dot';d.style.background=palette[strategies.indexOf(p.strategy)%palette.length];tr.firstChild.prepend(d);if(frontier.includes(p)){tr.lastChild.className='frontier';tr.classList.add('is-front')}$('table').append(tr)}
+$('caption').textContent=`${points.length} of ${visible.length} points plotted (points with an unknown cost or accuracy are listed but not plotted). Accuracy uses the same matched prompts for every strategy.`;}
+const examples=data.examples||[];
+const cellKey=c=>c.sampler_depth_steps?'depth:'+c.sampler_depth_steps:'budget:'+c.budget;
+const cellLabel=c=>c.sampler_depth_steps?`1 call · ${c.sampler_depth_steps} steps`:`${c.budget} image calls`;
+function drawExamples(){if(!examples.length)return;$('examples').hidden=false;const ex=examples[+$('exPrompt').value]||examples[0],judge=$('judge').value;
+const keys=[...new Map(ex.cells.map(c=>[cellKey(c),c])).values()].sort((a,b)=>(a.sampler_depth_steps?0:1)-(b.sampler_depth_steps?0:1)||a.budget-b.budget||(a.sampler_depth_steps||0)-(b.sampler_depth_steps||0));
+const prev=$('exBudget').value;$('exBudget').replaceChildren(...keys.map(c=>{const o=el('option',cellLabel(c));o.value=cellKey(c);return o}));
+$('exBudget').value=keys.some(c=>cellKey(c)===prev)?prev:cellKey(keys.filter(c=>!c.sampler_depth_steps).at(-1)||keys.at(-1));
+$('exText').textContent=ex.prompt;$('exQuestions').replaceChildren(...ex.questions.map(q=>el('li',q)));
+const cells=ex.cells.filter(c=>cellKey(c)===$('exBudget').value&&active.has(c.strategy)).sort((a,b)=>strategies.indexOf(a.strategy)-strategies.indexOf(b.strategy));
+const score=c=>{const v=c.judges[judge];return Array.isArray(v)&&v.length?v.reduce((a,b)=>a+b,0)/v.length:null};const known=cells.map(score).filter(v=>v!==null),best=known.length&&Math.min(...known)<Math.max(...known)?Math.max(...known):null;
+$('exGrid').replaceChildren(...(cells.length?cells.map(c=>{const card=el('div');card.className='ex-card';card.dataset.strategy=c.strategy;const s=score(c);if(best!==null&&s===best)card.classList.add('best');
+const box=el('div');box.className='ex-img';if(c.image){const img=el('img');img.src=c.image;img.alt=`${strategyName(c.strategy)}: selected image`;img.loading='lazy';box.append(img)}else box.textContent='image not found';
+const meta=el('div');meta.className='ex-meta';const name=el('div');name.className='ex-name';const dot=el('span');dot.className='dot';dot.style.background=palette[strategies.indexOf(c.strategy)%palette.length];name.append(dot,el('span',strategyName(c.strategy)));
+const v=c.judges[judge];const line=el('div',Array.isArray(v)?`${v.reduce((a,b)=>a+b,0)} of ${v.length} checks · ${pct(s)}`:'no answer from this judge');line.className='ex-score';
+const checks=el('div');checks.className='ex-checks';if(Array.isArray(v))v.forEach((ok,i)=>{const b=el('span',String(i+1));b.className='ex-check '+(ok?'yes':'no');b.title=`${ok?'yes':'no'} · ${ex.questions[i]??''}`;checks.append(b)});
+meta.append(name,line,checks);card.append(box,meta);return card}):[Object.assign(el('div','No outputs for these strategies at this budget.'),{className:'empty'})]))}
+examples.forEach((ex,i)=>{const o=el('option',ex.prompt.length>90?ex.prompt.slice(0,87)+'…':ex.prompt);o.value=i;$('exPrompt').append(o)});
+$('exPrompt').oninput=drawExamples;$('exBudget').oninput=drawExamples;
+const drawAll=()=>{draw();drawExamples()};
+for(const id of ['judge','x','y','budget','timeCap','flopsCap'])$(id).oninput=drawAll;
+
+function download(name,text,type){const url=URL.createObjectURL(new Blob([text],{type})),a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('csv').onclick=()=>{const keys=['strategy','strategy_name','budget','sampler_depth_steps','judge','accuracy','full_solve_rate','latency_mean_sec','latency_p95_sec','throughput_per_hour','estimated_tflops','visual_calls','matched_outputs'];const quote=x=>'"'+String(x??'').replaceAll('"','""')+'"';download('tts-comparison.csv',[keys.join(','),...visible.map(p=>keys.map(k=>quote(k==='strategy_name'?strategyName(p.strategy):p[k])).join(','))].join('\n'),'text/csv')};
+$('svgExport').onclick=()=>{const source=$('chart').querySelector('svg');if(!source)return;const svg=source.cloneNode(true),ns='http://www.w3.org/2000/svg';const shown=strategies.filter(s=>visible.some(p=>p.strategy===s));const height=460+Math.ceil(shown.length/2)*22;svg.setAttribute('viewBox',`0 0 900 ${height}`);svg.setAttribute('width','900');svg.setAttribute('height',height);for(const [i,s]of shown.entries()){const text=document.createElementNS(ns,'text');text.setAttribute('x',i%2===0?'35':'470');text.setAttribute('y',450+Math.floor(i/2)*22);text.setAttribute('fill',palette[strategies.indexOf(s)%palette.length]);text.setAttribute('font-family','system-ui, sans-serif');text.setAttribute('font-size','12');text.textContent=strategyName(s);svg.append(text)}download('tts-pareto.svg',new XMLSerializer().serializeToString(svg),'image/svg+xml')};draw();drawExamples();
+</script></html>

@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tts-visgen"
+version = "1.0.0"
+description = "Test-time scaling strategies for visual generation"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+dependencies = ["requests>=2.31", "Pillow>=10"]
+
+[project.optional-dependencies]
+gemini = ["google-genai>=1.0"]
+serving = [
+    "torch>=2.6",
+    "torchvision>=0.21",
+    "diffusers==0.42.1",
+    "transformers==5.22.2",
+    "accelerate>=1.0",
+    "safetensors>=0.4",
+    "sentencepiece>=0.2",
+    "protobuf>=5",
+    "Flask>=3.0",
+]
+router = [
+    "transformers==5.4.0",
+    "peft==0.19.1",
+    "torch>=2.6",
+    "accelerate>=1.0",
+    "safetensors>=0.4",
+    "huggingface_hub>=0.30",
+]
+dev = ["ruff>=0.9"]
+
+[project.scripts]
+tts-eval = "tt_eval_main.tt_eval.runner:main"
+tts-compare = "tt_eval_main.compare:main"
+tts-judge = "tt_eval_main.evaluate_outputs:main"
+tts-serve-image = "tt_eval_main.serving.serve_image:main"
+tts-router = "allocation_trainer.router:main"
+tts-router-workflow = "allocation_trainer.workflow:main"
+
+[tool.setuptools.packages.find]
+include = ["tt_eval_main", "tt_eval_main.tt_eval", "tt_eval_main.serving", "allocation_trainer"]
+namespaces = true
+
+[tool.setuptools.package-data]
+"tt_eval_main.tt_eval" = ["viewer.html"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+# Malformed JSON input raises ValueError, including input of the wrong type.
+ignore = ["TRY004"]

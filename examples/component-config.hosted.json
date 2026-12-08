@@ -1,0 +1,6 @@
+{
+  "question": {"provider": "openai_responses", "model": "gpt-6-sol", "api_key_env": "OPENAI_API_KEY", "options": {"reasoning_effort": "medium", "max_output_tokens": 16384, "temperature": null}},
+  "planner": {"provider": "openai_responses", "model": "gpt-6-sol", "api_key_env": "OPENAI_API_KEY", "options": {"reasoning_effort": "medium", "max_output_tokens": 16384, "temperature": null}},
+  "tt_verifier": {"provider": "openai_responses", "model": "gpt-6-sol", "api_key_env": "OPENAI_API_KEY", "format": "structured", "options": {"reasoning_effort": "low", "max_output_tokens": 16384, "temperature": null, "image_detail": "high"}},
+  "feedback": {"provider": "openai_responses", "model": "gpt-6-sol", "api_key_env": "OPENAI_API_KEY", "options": {"reasoning_effort": "low", "max_output_tokens": 16384, "temperature": null, "image_detail": "high"}}
+}

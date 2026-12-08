@@ -1,0 +1,7 @@
+{
+  "primary": "gemma4",
+  "judges": [
+    {"name": "gemma4", "provider": "local_openai", "model": "google/gemma-4-31B-it", "base_url": "http://127.0.0.1:8011/v1", "options": {"max_output_tokens": 16384, "temperature": 0.0}},
+    {"name": "qwen36", "provider": "local_openai", "model": "Qwen/Qwen3.6-27B", "base_url": "http://127.0.0.1:8012/v1", "options": {"max_output_tokens": 16384, "temperature": 0.0}}
+  ]
+}

@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.env
+.env.*
+!.env.example
+runs/
+outputs/
+tt_eval_main/tt_eval_runs*/
+tt_eval_main/tt_eval_run_links/
+allocation_trainer/data/*.jsonl
+allocation_trainer/runs/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+
+# Released router weights (tts-router download)
+pretrained/

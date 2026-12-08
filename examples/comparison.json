@@ -1,0 +1,42 @@
+{
+  "label": "Compositional generation · strategy comparison",
+  "strategies": [
+    "sampler_depth",
+    "P",
+    "IR",
+    "SS",
+    "step_by_step_noverifier",
+    "P-IR",
+    "P-SS",
+    "SS-IR",
+    "P-SS-IR",
+    "SS-P",
+    "DoB"
+  ],
+  "budgets": [
+    4,
+    16
+  ],
+  "sampler_depth_steps": [
+    50,
+    100,
+    200
+  ],
+  "seeds": [
+    42
+  ],
+  "runner_args": [
+    "--image-preset",
+    "qwen-2512",
+    "--component-config",
+    "examples/component-config.json",
+    "--cost-profile",
+    "examples/cost-profile.qwen-image.json",
+    "--size",
+    "512x512",
+    "--quiet"
+  ],
+  "limits": {
+    "image_calls": 16
+  }
+}

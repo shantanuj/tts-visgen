@@ -1,0 +1,7 @@
+{
+  "primary": "gpt6sol",
+  "judges": [
+    {"name": "gpt6sol", "provider": "openai_responses", "model": "gpt-6-sol", "api_key_env": "OPENAI_API_KEY", "options": {"reasoning_effort": "high", "max_output_tokens": 16384, "temperature": null, "image_detail": "high"}},
+    {"name": "gemini", "provider": "gemini", "model": "gemini-4-argon", "api_key_env": "GOOGLE_API_KEY", "options": {"max_output_tokens": 16384, "temperature": null}}
+  ]
+}

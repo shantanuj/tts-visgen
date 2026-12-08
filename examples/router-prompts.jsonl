@@ -1,0 +1,6 @@
+{"prompt_id": "demo-0", "prompt": "A red cube on a white table.", "questions": ["Is there a red cube?", "Is the cube on a white table?"]}
+{"prompt_id": "demo-1", "prompt": "Two blue spheres on a gray floor.", "questions": ["Are there exactly two spheres?", "Are the spheres blue?", "Are they on a gray floor?"]}
+{"prompt_id": "demo-2", "prompt": "A green vase beside a yellow bowl.", "questions": ["Is there a green vase?", "Is there a yellow bowl?", "Is the vase beside the bowl?"]}
+{"prompt_id": "demo-3", "prompt": "A black cat under a wooden chair.", "questions": ["Is there a black cat?", "Is the cat under a wooden chair?"]}
+{"prompt_id": "demo-4", "prompt": "A yellow car in front of a red house.", "questions": ["Is there a yellow car?", "Is there a red house?", "Is the car in front of the house?"]}
+{"prompt_id": "demo-5", "prompt": "A small blue book on top of a large red book.", "questions": ["Is there a small blue book?", "Is there a large red book?", "Is the blue book on top of the red book?"]}

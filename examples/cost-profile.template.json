@@ -1,0 +1,13 @@
+{
+  "label": "FILL IN: name of this cost profile",
+  "scope": "FILL IN: counting convention, models, geometry, steps, and what is excluded",
+  "count_roles": ["t2i", "i2i"],
+  "components": {
+    "t2i": {"model": "FILL IN: exact T2I model ID", "size": "512x512", "tflops_per_step": null},
+    "i2i": {"model": "FILL IN: exact I2I model ID", "size": "512x512", "tflops_per_step": null},
+    "tt_verifier": {"model": "FILL IN: in-loop verifier model ID", "tflops_per_call": null},
+    "feedback": {"model": "FILL IN: critic model ID", "tflops_per_call": null},
+    "planner": {"model": "FILL IN: planner model ID", "tflops_per_call": null},
+    "question": {"model": "FILL IN: question-generator model ID", "tflops_per_call": null}
+  }
+}
