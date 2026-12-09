@@ -19,6 +19,10 @@ Examples:
       --guidance-scale 1.0 --port 8008
   CUDA_VISIBLE_DEVICES=0 python -m tt_eval_main.serving.serve_image --model Qwen/Qwen-Image-2512 --port 8008
   CUDA_VISIBLE_DEVICES=1 python -m tt_eval_main.serving.serve_image --model Qwen/Qwen-Image-Edit-2511 --port 8009
+
+One GPU shared with the VLM server (--cpu-swap: weights wait in pinned CPU memory, see README):
+  CUDA_VISIBLE_DEVICES=0 python -m tt_eval_main.serving.serve_image --model Qwen/Qwen-Image-2.1-Turbo \
+      --cpu-swap --port 8008
 """
 
 from __future__ import annotations
@@ -48,16 +52,104 @@ def _served_name() -> str:
     return args.served_model_name or args.model
 
 
+class _PinnedSwap:
+    """One pipeline component whose weights live in pinned CPU memory and go to the GPU only while it runs.
+
+    Weights are read-only at inference, so moving a component off the GPU just points its tensors back at
+    the pinned CPU copies (no copy back)."""
+
+    def __init__(self, name: str, module) -> None:
+        self.name, self.on, self.tensors, seen = name, False, [], set()
+        for tensor in list(module.parameters()) + list(module.buffers()):
+            if id(tensor) in seen:
+                continue
+            seen.add(id(tensor))
+            tensor.data = tensor.data.to("cpu").pin_memory()
+            self.tensors.append((tensor, tensor.data))
+        self.gib = sum(cpu.numel() * cpu.element_size() for _, cpu in self.tensors) / 2**30
+
+    def onload(self) -> None:
+        import torch
+
+        if not self.on:
+            for tensor, cpu in self.tensors:
+                tensor.data = cpu.to("cuda", non_blocking=True)
+            torch.cuda.synchronize()
+            self.on = True
+
+    def offload(self) -> None:
+        if self.on:
+            for tensor, cpu in self.tensors:
+                tensor.data = cpu
+            self.on = False
+
+
+def _enable_cpu_swap(pipe):
+    """Keep the text encoder(s) and transformer in pinned CPU memory, at most one on the GPU at a time.
+
+    The VAE stays on the GPU. Returns the pipeline, its class wrapped so diffusers runs everything on cuda."""
+    import torch
+
+    if not torch.cuda.is_available():
+        raise SystemExit("--cpu-swap needs a CUDA GPU")
+    candidates = ("text_encoder", "text_encoder_2", "transformer")
+    names = [name for name in candidates if getattr(pipe, name, None) is not None]
+    if "transformer" not in names or getattr(pipe, "vae", None) is None:
+        kind = type(pipe).__name__
+        raise SystemExit(f"--cpu-swap supports text encoder + transformer + VAE pipelines, not {kind}")
+    pipe.vae.to("cuda")
+    swaps = {name: _PinnedSwap(name, getattr(pipe, name)) for name in names}
+    torch.cuda.empty_cache()
+
+    def only(name):
+        def before_forward(module, inputs):
+            if swaps[name].on:
+                return
+            for other, swap in swaps.items():
+                if other != name:
+                    swap.offload()
+            torch.cuda.empty_cache()
+            swaps[name].onload()
+
+        return before_forward
+
+    for name, swap in swaps.items():
+        module = getattr(pipe, name)
+        module.register_forward_pre_hook(only(name))
+        if name != "transformer":  # a text encoder runs once per call: drop it right away
+            module.register_forward_hook(lambda mod, inputs, output, swap=swap: (swap.offload(), output)[1])
+    decode = pipe.vae.decode
+
+    def decode_with_room(*args, **kwargs):  # the VAE decode needs the room the transformer was using
+        for swap in swaps.values():
+            swap.offload()
+        torch.cuda.empty_cache()
+        return decode(*args, **kwargs)
+
+    pipe.vae.decode = decode_with_room
+    cls = type(pipe)
+    on_cuda = property(lambda self: torch.device("cuda"))
+    pipe.__class__ = type(cls.__name__, (cls,), {"_execution_device": on_cuda})
+    state["swaps"] = swaps
+    sizes = ", ".join(f"{swap.name} {swap.gib:.1f} GiB" for swap in swaps.values())
+    print(f"--cpu-swap: {sizes} in pinned CPU memory, one on the GPU at a time", flush=True)
+    return pipe
+
+
 def load(args) -> None:
     import torch
     from diffusers import DiffusionPipeline
 
     dtype = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}[args.dtype]
-    print(f"Loading {args.model} ({args.dtype}, device_map={args.device_map})", flush=True)
-    pipe = DiffusionPipeline.from_pretrained(
-        args.model, torch_dtype=dtype, device_map=None if args.device_map == "none" else args.device_map
-    )
-    if args.device_map == "none":
+    if args.cpu_swap:
+        print(f"Loading {args.model} ({args.dtype}, --cpu-swap)", flush=True)
+        pipe = _enable_cpu_swap(DiffusionPipeline.from_pretrained(args.model, torch_dtype=dtype))
+    else:
+        print(f"Loading {args.model} ({args.dtype}, device_map={args.device_map})", flush=True)
+        pipe = DiffusionPipeline.from_pretrained(
+            args.model, torch_dtype=dtype, device_map=None if args.device_map == "none" else args.device_map
+        )
+    if args.device_map == "none" and not args.cpu_swap:
         pipe = pipe.to("cuda" if torch.cuda.is_available() else "cpu")
     if hasattr(pipe, "set_progress_bar_config"):
         pipe.set_progress_bar_config(disable=True)
@@ -150,7 +242,13 @@ def _run(fields: dict, image: Image.Image | None):
     kwargs = {key: value for key, value in kwargs.items() if key in state["params"]}
     started = time.time()
     with lock, torch.inference_mode(), condition_at_output_size(state["pipe"], width, height):
-        output = state["pipe"](**kwargs).images[0]
+        try:
+            output = state["pipe"](**kwargs).images[0]
+        finally:
+            if state.get("swaps"):  # --cpu-swap: hand the GPU memory back to the VLM server between requests
+                for swap in state["swaps"].values():
+                    swap.offload()
+                torch.cuda.empty_cache()
     buffer = io.BytesIO()
     output.save(buffer, format="PNG")
     return jsonify(
@@ -213,6 +311,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--port", type=int, default=8008)
     parser.add_argument("--dtype", default="bfloat16", choices=["bfloat16", "float16", "float32"])
     parser.add_argument("--device-map", default="balanced", choices=["balanced", "cuda", "none"])
+    parser.add_argument(
+        "--cpu-swap",
+        action="store_true",
+        help="Keep the text encoder and transformer in pinned CPU memory and copy each to the GPU only "
+        "while it runs (one GPU, ignores --device-map), so the image model can share a 48 GB GPU with the "
+        "VLM server. Needs about 35 GB of free CPU memory for Qwen-Image-2.1-Turbo.",
+    )
     parser.add_argument("--width", type=int, default=512, help="Default output width.")
     parser.add_argument("--height", type=int, default=512, help="Default output height.")
     parser.add_argument("--steps", type=int, default=50, help="Default denoising steps.")

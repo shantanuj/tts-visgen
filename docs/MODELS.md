@@ -18,7 +18,9 @@
 
 For the open-weight models, start a local server. Qwen-Image-2.1 and FLUX.2-klein generate and edit with one model,
 so one server handles both; the paper's presets use separate generation and editing models, one server each.
-`--device-map balanced` (default) spreads a model over the visible GPUs.
+`--device-map balanced` (default) spreads a model over the visible GPUs. `--cpu-swap` instead keeps the large
+components in pinned CPU memory and moves each to the GPU only while it runs, so the image server can share one 48 GB
+GPU with the VLM server (see "Everything on one 48 GB GPU" in the README).
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 tts-serve-image --model Qwen/Qwen-Image-2.1 --port 8008

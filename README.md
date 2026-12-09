@@ -67,6 +67,23 @@ Here Inkling also gives the final score, so that score is not independent of the
 we recommend a stronger judge: add `--judges-config examples/judges.hosted.json` (GPT-6-Sol, with Gemini 4 as a
 second judge), or `examples/judges.local.json` (Gemma 4 31B and Qwen3.6-27B) to keep everything open-weight.
 
+#### Everything on one 48 GB GPU
+
+Both servers fit on a single 48 GB GPU such as an RTX A6000. Start the image server first, with `--cpu-swap`: it keeps
+Turbo's text encoder and transformer in pinned CPU memory and copies each to the GPU only while it runs (about 35 GB of
+free CPU memory needed). Then give Inkling a fixed 5 GiB KV cache:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 tts-serve-image --model Qwen/Qwen-Image-2.1-Turbo --port 8008 --cpu-swap
+CUDA_VISIBLE_DEVICES=0 vllm serve thinkingmachines/Inkling-2-Mini --served-model-name inkling-2-mini \
+  --reasoning-parser inkling --max-model-len 32768 --limit-mm-per-prompt '{"image": 1}' --port 8010 \
+  --gpu-memory-utilization 0.55 --kv-cache-memory 5368709120
+```
+
+The `tts-eval` command stays the same. On one RTX A6000 it (three strategies, 16 image calls each) finished in
+6.5 minutes at the default 512&times;512 (about 3.5 s per image) and in 11.6 minutes with `--size 1024x1024` (about 9 s
+per generation and 10.5 s per edit); GPU memory peaked at 43.5 and 44.5 of 48 GiB.
+
 ### Closed models, through the OpenAI API
 
 GPT-Image-2.6 (flare) generates and edits; GPT-6-Luna, at medium reasoning effort, writes the questions, plans,
